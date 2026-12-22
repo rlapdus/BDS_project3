@@ -2440,7 +2440,7 @@
   },
   "files": {
     "app.R": {
-      "checksum": "19757ef7fae844b511725ee84f0629f2"
+      "checksum": "755f74612a4a60a2da6d09b2791e286f"
     },
     "data/desktop.ini": {
       "checksum": "c764b4daf878cdd00451134e108866e9"
@@ -8509,28 +8509,22 @@
       "checksum": "c02e7deb96cb91e9e37e34d9f47d3019"
     },
     "R/step6_decision.R": {
-      "checksum": "5ba58e77da1793a697f245c153972f9a"
+      "checksum": "256a40e90e7a1331c76d483eef580535"
     },
     "R/tab_data1.R": {
-      "checksum": "24a000a62223a5a20ee241217dd5d283"
+      "checksum": "1ef94404e6d7240dccc7d0036541d872"
     },
     "R/tab_data2.R": {
-      "checksum": "9b14b43e36b635d42fe7e43edd6f15ec"
+      "checksum": "a80a11ca647a36fae05a5cd9c628cad6"
     },
     "R/tab_pca.R": {
       "checksum": "4fad283e08ff0fb242cf9c2811cc5fe0"
     },
     "R/tab_sources.R": {
-      "checksum": "c6ff04260cfa9ff8a2af84adec215759"
-    },
-    "README.md": {
-      "checksum": "ab9e5ee717d06b7556c0217bdb8f7dca"
-    },
-    "www/navigation.js": {
-      "checksum": "824535926e502cd79c4e50a0a7d3af36"
+      "checksum": "4deaaac31898a4e8e5b4385744871200"
     },
     "www/style.css": {
-      "checksum": "e78ade04629b098f8baed1b4c637b693"
+      "checksum": "b1fd99c9e9185d2e0c5bbb1a60f550e4"
     }
   },
   "users": null

@@ -380,12 +380,26 @@ step6_server <- function(id, vol_data, rds_path = STEP5_RDS_PATH) {
                     if (is.na(t)) "" else paste(" →", t))
           }))
         st <- if (isTRUE(r$deploy)) "deploy" else "reserve"
+        # Hit is an actual top-five rank, not proof of a positive actual increase.
         actual_ui <- if (show_actual()) tags$td(class = "s6-actual", `data-label` = "Actual result",
-          if (is.finite(r$actual_add)) {
-            tagList(tags$b(sprintf("%s%s", ifelse(r$actual_add >= 0, "+", "−"), num(abs(r$actual_add)))),
-              if (isTRUE(r$actual_rank <= 5)) div(class = "s6-hit", sprintf("Actual top 5 (#%d)", r$actual_rank))
-              else div(class = "s6-sub", sprintf("Actual #%d of 50", r$actual_rank)))
+          if (is.finite(r$actual_add) && is.finite(r$actual_rank)) {
+            hit <- isTRUE(r$actual_rank <= 5)
+            tagList(
+              span(class = paste("s6-result-badge", if (hit) "s6-result-hit" else "s6-result-miss"),
+                   span(`aria-hidden` = "true", if (hit) "✓" else "×"),
+                   if (hit) "Top-five hit" else "Miss"),
+              div(class = "s6-result-rank", sprintf("Actual rank %d / 50", r$actual_rank)),
+              div(class = paste("s6-result-amount", if (r$actual_add < 0) "s6-result-negative" else ""),
+                  tags$b(sprintf("%s%s", if (r$actual_add > 0) "+" else if (r$actual_add < 0) "−" else "", num(abs(r$actual_add)))),
+                  span(if (r$actual_add > 0) "Actual increase" else if (r$actual_add < 0) "Actual decrease" else "No change")))
           } else span(class = "s6-sub", "Unavailable"))
+        rule_ui <- if (is.finite(r$thr) && is.finite(r$pct)) {
+          div(class = "s6-rule-compare",
+              div(span("Expected rise"), tags$b(step6_pct(r$pct, 2))),
+              div(span("Recent WAPE"), tags$b(step6_pct(r$thr, 2))),
+              span(class = "s6-rule-reason",
+                   if (st == "deploy") "Above error threshold" else "At or below error threshold"))
+        } else div(class = "s6-rule-compare", span(class = "s6-rule-reason", "Threshold unavailable"))
         tags$tr(
           tags$td(class = "s6-cell-rank", span(class = "s6-rank", sprintf("%02d", r$rank))),
           tags$td(class = "s6-cell-district", div(class = "s6-district", r$district_en, span(class = "s6-ko", r$district)),
@@ -400,11 +414,10 @@ step6_server <- function(id, vol_data, rds_path = STEP5_RDS_PATH) {
                       span(class = "s6-meter-deploy", style = sprintf("width:%.4f%%", r$share)))),
           tags$td(class = "s6-cell-recommendation", `data-label` = "Recommendation", span(class = paste("s6-status", paste0("s6-", st)),
                        if (st == "deploy") "Deploy now" else "Reserve"),
+                  rule_ui,
                   tags$details(class = "s6-row-details",
                     tags$summary("Action & item mix"),
                     p(STEP6_ACTION[[r$direction]][[st]]),
-                    p(class = "s6-sub", if (!is.finite(r$thr)) "Recent error unavailable; hold in reserve."
-                      else sprintf("Expected rise %.1f%% · recent WAPE %.1f%%", r$pct, r$thr)),
                     div(class = "s6-items", tags$b("Usual top items · past 12 months"), div(items_ui)))),
           actual_ui)
       })
@@ -414,12 +427,15 @@ step6_server <- function(id, vol_data, rds_path = STEP5_RDS_PATH) {
 
     output$table_note <- renderUI({
       p <- picks()
-      div(class = "s6-table-foot",
-          span(if (nrow(p) < 5) sprintf("%d of 5 possible spots selected; only positive increases qualify.", nrow(p))
-               else "Five selected spots. Staff shares are relative proportions."),
-          span(sprintf("Recent WAPE · pickup %s · sorting & delivery %s",
-                       step6_pct(thr_of(input$model, input$month, "Outbound"), 1),
-                       step6_pct(thr_of(input$model, input$month, "Inbound"), 1))))
+      tagList(
+        div(class = "s6-table-foot",
+            span(if (nrow(p) < 5) sprintf("%d of 5 possible spots selected; only positive increases qualify.", nrow(p))
+                 else "Five selected spots. Staff shares are relative proportions."),
+            span("Recent WAPE = task-specific forecast error over the previous 12 months.")),
+        p(class = "s6-table-rule-note",
+          tags$b("Recommendation: "), "Deploy now if expected percentage rise > recent WAPE; otherwise reserve. The comparison uses unrounded values. This is a planning heuristic, not a statistical confidence interval."),
+        if (show_actual()) p(class = "s6-table-rule-note",
+          tags$b("Actual result: "), "A hit means the pair ranked in the actual top five, even if actual volume fell. Actual change is shown separately; only positive increases count toward surge coverage."))
     })
 
     # ---------- 6-2 Decision sentence ----------

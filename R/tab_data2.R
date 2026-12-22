@@ -655,6 +655,9 @@ data2_ui <- function(id) {
                            lede = "Compare M1 with M1 + PCA on the same forecasting periods. Choose K on 2022 validation data and evaluate on 2023 test data.",
                            d2_panel(
                              p("M1 uses past parcel volume and calendar information. For each district and month, the augmented models also use scores from the previous year's image."),
+                             p(class = "d2-note",
+                               tags$b("Consistent forecast target. "),
+                               "The comparison uses Data 1's monthly district–direction totals from forecast_results.rds. Inbound counts arrivals from outside Seoul only; outbound uses the original monthly totals. Image features are the additional inputs being evaluated."),
                              if (is.null(d2_s4_eval)) {
                                tagList(
                                  if (length(d2_s4_baseline) == 1L)

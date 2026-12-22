@@ -161,21 +161,49 @@ d1_css <- "
 .d1-kpi-v.sm{font-size:15px;line-height:1.4}
 @media(max-width:980px){.d1-rail{display:none}.d1-grid2,.d1-grid3,.d1-kpis,.d1-kpis.t3{grid-template-columns:1fr}}"
 
-# Highlight the current step in the left rail while scrolling (same idea as Data 2)
+# Highlight the current section, including the first visit to Data 1.
 d1_js <- "
 (function () {
-  var links = Array.prototype.slice.call(document.querySelectorAll('.d1-rail a'));
-  var secs  = document.querySelectorAll('.d1-step');
-  if (!('IntersectionObserver' in window) || !links.length) return;
-  var io = new IntersectionObserver(function (entries) {
-    entries.forEach(function (e) {
-      if (!e.isIntersecting) return;
-      links.forEach(function (a) {
-        a.classList.toggle('active', a.getAttribute('href') === '#' + e.target.id);
+  function init() {
+    var rail = document.querySelector('.d1-rail');
+    if (!rail || rail.dataset.stepSync === 'true') return;
+    rail.dataset.stepSync = 'true';
+    var links = Array.from(rail.querySelectorAll('a'));
+    var pending = false;
+    function refresh() {
+      pending = false;
+      if (!rail.offsetWidth || !links.length) return;
+      var current = links[0];
+      var nav = document.querySelector('.navbar-fixed-top');
+      var bottom = nav ? Math.max(0, nav.getBoundingClientRect().bottom) : 60;
+      var limit = bottom + (window.innerWidth <= 980 ? rail.offsetHeight + 24 : 28);
+      links.forEach(function (link) {
+        var section = document.getElementById(link.hash.slice(1));
+        if (section && section.getBoundingClientRect().top <= limit) current = link;
       });
-    });
-  }, { rootMargin: '-30% 0px -60% 0px' });
-  secs.forEach(function (s) { io.observe(s); });
+      if (window.scrollY > 150 && window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 25) {
+        current = links[links.length - 1];
+      }
+      links.forEach(function (link) {
+        var active = link === current;
+        link.classList.toggle('active', active);
+        if (active) link.setAttribute('aria-current', 'location');
+        else link.removeAttribute('aria-current');
+      });
+    }
+    function schedule() {
+      if (!pending) {
+        pending = true;
+        window.requestAnimationFrame(refresh);
+      }
+    }
+    window.addEventListener('scroll', schedule, {passive: true});
+    window.addEventListener('resize', schedule);
+    if (window.jQuery) window.jQuery(document).on('shown.bs.tab', schedule);
+    schedule();
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
 })();
 "
 
@@ -207,7 +235,9 @@ data1_ui <- function(id) {
   step <- function(n, tag, title, ...) div(class = "d1-step", id = ns(paste0("s", n)),
                                            div(class = "d1-eb", paste0("STEP ", n, " · ", tag)), h3(title), ...)
   link <- function(n, label, soon = FALSE) tags$a(href = paste0("#", ns(paste0("s", n))),
-                                                  class = if (soon) "soon", span(class = "n", n), label)
+                                                  class = if (soon) "soon" else if (n == 0) "active",
+                                                  `aria-current` = if (n == 0) "location",
+                                                  span(class = "n", n), label)
   
   tagList(tags$style(HTML(d1_css)),
           div(class = "d1-root",
@@ -256,6 +286,9 @@ data1_ui <- function(id) {
                                             # ---- Step 1 ----
                                                 step(1, "EDA 1", "Monthly parcel volume",
                                                      d1_panel(
+                                                       div(class = "d1-guide",
+                                                           tags$b("Exploratory data scope (Steps 1–4). "),
+                                                           "The original inbound EDA CSV includes all recorded arrivals into Seoul districts, including parcels sent from within Seoul. Step 5 uses a more restricted inbound definition for forecasting."),
                                                        div(class = "bp-analysis-workbench",
                                                            div(class = "bp-settings",
                                                                h4("Explore volume"),
@@ -307,7 +340,17 @@ data1_ui <- function(id) {
                                                        p(class = "d1-note", style = "margin:6px 0 0", "This shows a link, not a cause."))),
                                                 
                                                 # ---- Step 5: R/step5_forecast.R 모듈 (사전 계산된 data/forecast_results.rds만 사용) ----
-                                                step(5, "Forecast", "Compare forecast models", step5_ui(ns("step5"))),
+                                                step(5, "Forecast", "Compare forecast models",
+                                                     d1_panel(
+                                                       h4("Forecast data scope"),
+                                                       div(class = "bp-direction-row",
+                                                           div(class = "bp-direction-item",
+                                                               tags$b("Outbound"), p("Uses the existing outbound_monthly.csv without additional destination filtering.")),
+                                                           div(class = "bp-direction-item",
+                                                               tags$b("Inbound"), p("Uses 72 raw monthly files of daily records. Excludes parcels sent from Seoul (sender province code 11), then aggregates the remaining arrivals by month, district and item."))),
+                                                       p(class = "d1-note", style = "margin:8px 0 0;",
+                                                         "Unlike the original EDA inbound CSV, the forecasting inbound panel contains only arrivals from outside Seoul. The panel was built inside prepare_forecast.R; predictions and district-level monthly totals were saved in forecast_results.rds.")),
+                                                     step5_ui(ns("step5"))),
                                                 
                                                 div(class = "bp-next bp-next-analysis",
                                                     div(h4("Can night-light images improve M1?"),
@@ -318,7 +361,7 @@ data1_ui <- function(id) {
                                                             "Open Staff Allocation", class = "bp-secondary")
                                                         else p(class = "d1-note", "Staff Allocation module is unavailable.")))
                                             ))),
-                                        NULL)
+                                        tags$script(HTML(d1_js)))
 }
 
 # ---------- E. Server ----------

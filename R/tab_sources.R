@@ -11,9 +11,12 @@ sources_ui <- function(id) {
           div(class = "bp-provenance-facts",
               div(class = "bp-source-field",
                   tags$h4("Source"), tags$p(source),
-                  if (!is.null(url)) tags$a(href = url, target = "_blank",
-                                           rel = "noopener noreferrer",
-                                           class = "bp-source-link", "View source")),
+                  if (!is.null(url)) div(class = "bp-source-links",
+                    lapply(seq_along(url), function(i) {
+                      label <- if (!is.null(names(url)) && nzchar(names(url)[i])) names(url)[i] else "View source"
+                      tags$a(href = unname(url[i]), target = "_blank",
+                             rel = "noopener noreferrer", class = "bp-source-link", label)
+                    }))),
               div(class = "bp-source-field",
                   tags$h4("Coverage"), tags$p(coverage)),
               if (!is.null(files)) div(class = "bp-source-field",
@@ -57,15 +60,18 @@ sources_ui <- function(id) {
           div(class = "bp-method-content",
           source_block(
             "Household logistics data",
-            "Household logistics dataset (생활물류 데이터); original provider not recorded in the supplied code.",
+            "Seoul Metropolitan Government and CJ OliveNetworks — household parcel logistics statistics based on CJ Logistics waybill records.",
             "Seoul · 25 districts · January 2018–December 2023 · 11 item categories · inbound and outbound",
             c("Processed the large raw data using data.table, converted numeric delivery dates to dates, standardized names and produced monthly summaries.",
               "Aggregated parcel volume by month, district, item and direction; calculated district and item shares and monthly change.",
-              "For forecasting, re-aggregated inbound daily records to include only arrivals from outside Seoul. Used outbound monthly totals for parcels originating in Seoul without filtering destinations.",
+              "Inbound forecasting: read 72 monthly raw files containing daily records, excluded Seoul-origin parcels (sender province code 11), and aggregated by month, destination district and item category.",
+              "Outbound forecasting: used outbound_monthly.csv directly for parcels originating in Seoul, with no additional destination filter.",
               "Created lagged volume and trailing item-share features; checked completeness, duplicate keys, missing values and non-negative volumes."),
             c("inbound_monthly.csv", "outbound_monthly.csv",
-              "data/forecast/raw_inbound/"),
-            note = "The original inbound CSV used in descriptive EDA includes Seoul-origin records; the forecasting model excludes those records."
+              "data/forecast/raw_inbound/DWC_KXLCLS_OD_DAY_SIDO_SEOULGU_YYYYMM.csv"),
+            url = c("Inbound · Seoul Open Data" = "https://data.seoul.go.kr/dataList/OA-21865/A/1/datasetView.do",
+                    "Outbound · Seoul Open Data" = "https://data.seoul.go.kr/dataList/OA-21866/S/1/datasetView.do"),
+            note = "The inbound CSV used for descriptive EDA includes Seoul-origin parcels. For forecasting, the inbound panel was rebuilt inside prepare_forecast.R rather than exported as a separate CSV. The forecasts and actual monthly totals by district and direction (summed across 11 item categories) are stored in forecast_results.rds."
           ),
           source_block(
             "Warehouse and logistics facility floor area",
@@ -80,7 +86,7 @@ sources_ui <- function(id) {
           ),
           source_block(
             "Calendar features",
-            "Korea Astronomy and Space Science Institute calendar information (월력요항) and Korean public-holiday regulations, as documented in prepare_forecast.R.",
+            "Official Korean calendar information and public-holiday regulations.",
             "Monthly calendar features: January 2018–January 2024",
             c("Built an explicit holiday-date table in R, including substitute holidays, temporary holidays and election days.",
               "Counted Monday–Friday dates (including any holidays on those weekdays) and all registered public-holiday dates.",
